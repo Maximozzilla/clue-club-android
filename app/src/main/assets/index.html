@@ -1,0 +1,179 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NoPop Clue Club</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#241a3f;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;touch-action:manipulation;user-select:none}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:16px;text-align:center;background:linear-gradient(180deg,#3a2a6b,#1d1438);overflow-y:auto}
+.hidden{display:none!important}.badge{background:#ffd23f;color:#3a2a00;font-weight:900;letter-spacing:.12em;font-size:11px;padding:6px 12px;border-radius:999px}
+h1{font-size:clamp(34px,9vw,54px);margin:10px 0 2px}h2{margin:8px 0}.tag{font-weight:800;font-size:17px}.sub{opacity:.93;max-width:540px;line-height:1.45}
+.btn{background:#ffd23f;color:#3a2a00;border:0;border-radius:16px;padding:13px 24px;font-size:17px;font-weight:900;margin:6px;box-shadow:0 4px 0 #c99700;cursor:pointer}
+.btn:active{transform:translateY(2px)}.btn2{background:#fff;color:#3a2a6b;box-shadow:0 4px 0 #b9aee0}.btn:disabled{opacity:.45}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(88px,130px));gap:10px;margin:14px 0}
+.case{min-height:92px;border-radius:16px;border:0;background:#fff;color:#2c1e5c;font-weight:900;font-size:14px;cursor:pointer;padding:8px}
+.case .em{font-size:30px;display:block}.case small{display:block;color:#e79a00;letter-spacing:2px;margin-top:4px}.case.lock{opacity:.38}
+#hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;justify-content:space-between;z-index:5;pointer-events:none}
+.pill{background:rgba(20,12,48,.66);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:800}
+#hud button{pointer-events:auto;background:rgba(20,12,48,.66);color:#fff;border:0;border-radius:999px;padding:6px 11px;font-weight:900;font-size:14px}
+#scene{position:absolute;inset:0;overflow:hidden}
+.decor{position:absolute;font-size:34px;opacity:.9;transform:translate(-50%,-50%)}
+.ev{position:absolute;font-size:30px;background:rgba(255,255,255,.14);border:2px dashed rgba(255,255,255,.0);border-radius:14px;width:52px;height:52px;transform:translate(-50%,-50%);cursor:pointer;padding:0}
+.ev.found{background:#ffd23f;border-color:#fff;animation:pop .35s}
+@keyframes pop{50%{transform:translate(-50%,-50%) scale(1.35)}}
+#clueBar{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:5;background:rgba(20,12,48,.78);border-radius:16px;padding:10px 12px;font-size:15px;line-height:1.4;text-align:left}
+#clueBar b{color:#ffd23f}
+.card{background:#fff;color:#2c1e5c;border-radius:16px;padding:12px;margin:6px;width:min(560px,94vw);text-align:left;line-height:1.45}
+.card li{margin:5px 0}
+table{border-collapse:collapse;background:#fff;color:#2c1e5c;border-radius:12px;overflow:hidden;margin:8px 0;font-size:14px}
+th,td{padding:8px 10px;border:1px solid #ddd6f5}td.cell{cursor:pointer;font-size:18px;min-width:52px;text-align:center;font-weight:900}
+.suspects{display:flex;flex-wrap:wrap;justify-content:center;max-width:600px}
+.sus{background:#fff;color:#2c1e5c;border:3px solid transparent;border-radius:16px;padding:10px;margin:6px;width:132px;cursor:pointer;font-weight:700;font-size:13px;line-height:1.35}
+.sus .em{font-size:38px;display:block}.sus b{font-size:15px}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.foot{font-size:12px;opacity:.85;margin-top:12px}.stars{font-size:42px;letter-spacing:6px;color:#ffd23f}
+</style></head><body>
+<div id="hud" class="hidden"><div><span class="pill" id="hudCase"></span> <span class="pill" id="hudEv"></span></div>
+<div><button id="btnHint">💡</button> <button id="btnMute">🔊</button> <button id="btnMenu">☰</button></div></div>
+
+<div id="menu" class="panel">
+ <div class="badge">NoPop · AD-FREE GAMES AND APPS</div>
+ <h1>🔎 Clue Club</h1><div class="tag">No ads. No popups. Just play.</div>
+ <p class="sub">Join the Clue Club! Search each scene for hidden evidence, read the clues, fill in your logic grid, then accuse the right suspect. 12 original mini-mysteries — nobody is ever in trouble, it's all mixed-up muffins, missing marbles and muddy footprints.</p>
+ <div class="pill" id="totalStars"></div>
+ <div class="grid" id="caseGrid"></div>
+ <div class="foot">NoPop by Maximozzilla · Works offline · Progress saved on this device</div>
+</div>
+
+<div id="intro" class="panel hidden" style="justify-content:center">
+ <div style="font-size:64px" id="introEm"></div><h2 id="introTitle"></h2>
+ <p class="sub" id="introStory"></p>
+ <p class="sub">Tap the <b id="introCount"></b> pieces of evidence hiding in the scene.</p>
+ <button class="btn" id="btnSearch">🔍 Search the scene</button>
+ <button class="btn btn2" id="btnIntroBack">Cases</button>
+</div>
+
+<div id="search" class="hidden"><div id="scene"></div>
+ <div id="clueBar">Look carefully… tap anything that looks like evidence! 🕵️</div></div>
+
+<div id="deduce" class="panel hidden">
+ <h2>🧩 Time to deduce!</h2>
+ <div class="card"><b>Evidence &amp; clues</b><ul id="clueList" style="margin:6px 0;padding-left:20px"></ul></div>
+ <p class="sub" style="margin:2px">Tap grid squares to mark <b>✓ fits</b> · <b>✕ ruled out</b> · <b>?</b> not sure.</p>
+ <table id="grid"></table>
+ <h2>Who did it?</h2><div class="suspects" id="suspects"></div>
+ <div class="pill" id="deduceMsg" style="min-height:30px"></div>
+</div>
+
+<div id="done" class="panel hidden" style="justify-content:center">
+ <div style="font-size:64px">🏆</div><h2 id="doneTitle"></h2>
+ <div class="stars" id="doneStars"></div><p class="sub" id="doneText"></p>
+ <div><button class="btn" id="btnNext">Next case ▶</button><button class="btn btn2" id="btnDoneMenu">Cases</button></div>
+</div>
+
+<script>
+"use strict";
+/* Original cases. ev: [emoji,label,x%,y%,clue] suspects:[emoji,name,desc] culprit=index */
+const CASES=[
+{em:"🧁",title:"The Missing Muffins",bg:["#7a4a21","#3d2410"],story:"Twelve blueberry muffins vanished from the bake-sale table before the sale even started!",decor:["🪑","🌸","🎈","🧺","☕","🪟","🌿","🎀"],culprit:1,
+ ev:[["🫐","Squashed blueberry",18,30,"A squashed blueberry by the door — someone left in a hurry."],["🧤","Floury glove",78,26,"A small floury glove. The baker wears big oven mitts, not gloves."],["🐾","Tiny paw prints",45,78,"Tiny paw prints in spilled flour, leading to a dog basket."],["🧵","Red thread",64,58,"Red thread snagged on the table edge — like a red scarf."]],
+ suspects:[["👩‍🍳","Baker Bea","Wore big oven mitts all morning."],["🧣","Sam Scarf","Wears a red scarf. Loves blueberries."],["🐶","Biscuit the dog","Slept in his basket by the door."],["👴","Grandpa Gus","Was napping on the bench."]],
+ solve:"Sam hid the muffins to surprise everyone with a muffin picnic — the red thread and blueberry gave it away!"},
+{em:"🔮",title:"The Vanished Marble",bg:["#2a5d8a","#12283d"],story:"Mia's lucky rainbow marble rolled away during marbles club. Where did it go?",decor:["🪴","📚","🪑","🧸","🖼️","🪟","🎲","🧦"],culprit:2,
+ ev:[["🌈","Rainbow sparkle",24,64,"Rainbow sparkles trail toward the bookshelf."],["🧦","Stripy sock",70,80,"A stripy sock stuffed behind the shelf — marbles love hiding in socks."],["🪶","Feather",82,30,"A feather. The class budgie moults everywhere."],["🍪","Cookie crumbs",40,26,"Cookie crumbs by the snack tin."]],
+ suspects:[["🦜","Pip the budgie","Moults feathers all day."],["👧","Nora","Ate cookies at snack time."],["🧦","Leo","Wears stripy socks. Collects marbles."],["👦","Ben","Was reading by the window."]],
+ solve:"Leo popped the marble in his spare sock to keep it safe — and forgot! Sparkles led right to it."},
+{em:"🎨",title:"The Painted Pawprints",bg:["#5d8a2a","#243d12"],story:"Someone walked through the wet paint and left rainbow pawprints across the art room floor!",decor:["🖌️","🪴","🪑","🖼️","🧺","🪟","✏️","🎒"],culprit:0,
+ ev:[["🐾","Rainbow pawprint",30,72,"Small round pawprints — four toes each."],["🎨","Tipped paint pot",58,34,"The blue paint pot is tipped over, still wet."],["🧶","Ball of yarn",84,66,"Yarn unravelled across the floor."],["🪶","Toy mouse",16,30,"A toy mouse, chewed and soggy."]],
+ suspects:[["🐱","Marmalade the cat","Chases yarn and toy mice."],["👩‍🎨","Miss Rosa","Teaches art. Wears shoes, not paws."],["👦","Theo","Painted a rocket picture."],["🐰","Clover the rabbit","Lives in a hutch outside."]],
+ solve:"Marmalade chased her toy mouse through the paint — rainbow paws everywhere!"},
+{em:"🚲",title:"The Bell That Rang Itself",bg:["#8a6d2a","#3d2f12"],story:"Ding-ding! A bicycle bell rang in the empty bike shed at lunchtime. Who rang it?",decor:["🌳","🪴","🧺","🎒","🪑","🌸","⚽","🧢"],culprit:3,
+ ev:[["🔔","Shiny bell",52,30,"The bell is polished shiny — someone just touched it."],["🍂","Crushed leaves",26,76,"Crushed leaves under one bike — small feet stood there."],["🧢","Blue cap",80,58,"A blue cap dropped by the shed door."],["🐦","Bird feather",68,22,"A feather on the shed roof."]],
+ suspects:[["👧","Ava","Wears a yellow hat."],["👴","Mr Patel","Fixes bikes on Fridays."],["🐦","A robin","Sings on the roof."],["🧢","Kai","Wears a blue cap. Small feet."]],
+ solve:"Kai rang the bell to test his new bike — then ran to lunch and dropped his cap!"},
+{em:"🍰",title:"The Cake Slice Mystery",bg:["#8a2a5d","#3d1228"],story:"One slice of birthday cake disappeared before the candles were even lit!",decor:["🎈","🎁","🪑","🌸","🧸","🪟","🎀","🕯️"],culprit:1,
+ ev:[["🍓","Strawberry top",36,28,"A strawberry top — someone ate the berry first."],["🥄","Licked spoon",72,62,"A spoon licked clean, hidden under a napkin."],["🐾","Muddy shoe print",20,80,"A muddy print from the garden door."],["🧁","Cupcake wrapper",86,32,"An empty cupcake wrapper from earlier."]],
+ suspects:[["👧","Lily","Had a cupcake earlier."],["👦","Omar","Loves strawberries. Came in from the garden."],["👩","Aunt May","Baked the cake."],["🐶","Pepper","Was outside in the garden."]],
+ solve:"Omar couldn't resist one strawberry slice — muddy print and licked spoon told the story!"},
+{em:"📚",title:"The Library Whisper",bg:["#4a3a7a","#1e1838"],story:"A whispering voice came from the empty library corner. Was it a ghost… or a gadget?",decor:["🪑","🪴","🖼️","🧺","🪟","✏️","🎒","🕯️"],culprit:2,
+ ev:[["🔊","Tiny speaker",64,40,"A tiny speaker hidden behind the books, still warm."],["🔋","Battery",30,68,"A spare battery with a lightning sticker."],["📖","Open storybook",48,82,"A storybook open at the whispering-ghost chapter."],["🧣","Scarf",84,24,"A scarf left on a chair."]],
+ suspects:[["👻","A ghost","Probably not real."],["👧","Ella","Left her scarf behind."],["🤖","Finn","Builds gadgets. Lightning stickers on everything."],["👵","Mrs Chen","The librarian. Was at lunch."]],
+ solve:"Finn hid a speaker to make the ghost chapter extra spooky — clever, but busted!"},
+{em:"🌻",title:"The Sunflower Seeds",bg:["#2a8a5d","#123d28"],story:"The sunflower seeds planted by Class 3 keep disappearing from the soil!",decor:["🌷","🪴","🧺","🪑","🌿","🐝","🪟","🎀"],culprit:0,
+ ev:[["🪶","Grey feather",28,34,"A grey feather by the flowerbed."],["🐾","Three-toe prints",56,74,"Little three-toe prints in the soil."],["🧤","Garden glove",82,52,"A garden glove on the path."],["💧","Watering can",14,62,"The watering can, freshly used."]],
+ suspects:[["🐦","A pigeon","Loves seeds. Three toes."],["👦","Jack","Watered the plants."],["👧","Priya","Wears garden gloves."],["🐝","A bee","Visits flowers, not seeds."]],
+ solve:"A hungry pigeon was snacking on the seeds! Class 3 built a net cover — seeds saved."},
+{em:"🎺",title:"The Trumpet Toot",bg:["#7a2a2a","#381212"],story:"TOOT! A trumpet blasted during quiet reading time in the music room next door.",decor:["🎹","🪑","🖼️","🧺","🪟","🎻","🥁","🎒"],culprit:3,
+ ev:[["🎺","Warm trumpet",46,36,"The trumpet mouthpiece is still warm."],["🧦","Odd sock",74,78,"One odd sock under the piano."],["🍎","Apple core",22,60,"An apple core in the bin."],["📄","Music sheet",66,22,"Sheet music for 'The Loudest Toot Ever'."]],
+ suspects:[["👧","Grace","Plays piano, wears matching socks."],["👨‍🏫","Mr Lopez","Music teacher. Was in a meeting."],["👦","Hugo","Ate an apple at break."],["🧦","Zoe","Plays trumpet. Always loses one sock."]],
+ solve:"Zoe practised her big toot and forgot it was quiet time — warm trumpet, odd sock, case closed!"},
+{em:"🧦",title:"The Sock Goblin",bg:["#2a6d8a","#122f3d"],story:"Every wash, one sock goes missing. Is there a sock goblin in the laundry room?",decor:["🧺","🪴","🪑","🧸","🪟","🎀","🧢","🌸"],culprit:1,
+ ev:[["🧦","Sock in the seal",58,30,"A sock wedged in the washing machine's rubber seal."],["🧶","Lint ball",30,66,"A ball of lint shaped like a tiny hat."],["🐾","Cat hairs",80,58,"Cat hairs on the laundry basket."],["🪙","Lost coin",18,84,"A coin from someone's pocket."]],
+ suspects:[["👺","A sock goblin","Probably not real."],["🧺","The washing machine","Its rubber seal traps small socks."],["🐱","Marmalade","Sleeps in the laundry basket."],["👩","Mum","Does the washing. Finds coins."]],
+ solve:"No goblin — the machine's rubber seal was hiding the socks all along!"},
+{em:"🏖️",title:"The Sandcastle Flag",bg:["#2a7a8a","#12333d"],story:"The flag on the biggest sandcastle on the beach kept moving to smaller castles!",decor:["🐚","🦀","🪣","🌴","⛱️","🐠","🪨","🌊"],culprit:2,
+ ev:[["🐾","Webbed prints",34,76,"Webbed footprints around the big castle."],["🪶","White feather",62,28,"A white feather stuck in the sand."],["🍟","Chip wrapper",84,64,"An empty chip wrapper."],["🦀","Crab tracks",16,44,"Sideways crab tracks to the sea."]],
+ suspects:[["🦀","A crab","Walks sideways to the sea."],["👦","Noah","Ate chips for lunch."],["🕊️","A seagull","Webbed feet. Loves shiny flags."],["👧","Isla","Built the big castle."]],
+ solve:"A seagull kept stealing the shiny flag for its nest — webbed prints gave it away!"},
+{em:"🎃",title:"The Pumpkin Grin",bg:["#8a4a1a","#3d2008"],story:"Overnight, the plain pumpkin on the porch grew a big carved grin!",decor:["🍂","🕯️","🧺","🌿","🪑","🦉","🌙","🎀"],culprit:0,
+ ev:[["🔪","Pumpkin seeds",44,70,"A neat pile of pumpkin seeds — carefully scooped."],["🕯️","Candle stub",70,36,"A candle stub that fits inside the pumpkin."],["🐾","Owl feather",20,30,"An owl feather on the porch."],["🧤","Carving glove",86,66,"A glove dusted with pumpkin bits."]],
+ suspects:[["👨","Dad","Carves pumpkins every year. Wears gloves."],["🦉","An owl","Hooted all night."],["👧","Ruby","Went to bed early."],["🐱","Marmalade","Afraid of pumpkins."]],
+ solve:"Dad carved it after bedtime as a surprise — seeds, candle and glove told the tale!"},
+{em:"⭐",title:"The Star Chart Star",bg:["#3a2a7a","#171038"],story:"A gold star appeared on the class star chart — but nobody earned one yesterday!",decor:["🪑","📚","🪴","🖼️","🪟","✏️","🎒","🧸"],culprit:3,
+ ev:[["⭐","Gold star sticker",52,26,"The star is a slightly different gold than the others."],["✂️","Scissors",28,58,"Scissors with gold glitter on the blades."],["🎨","Glitter pot",76,72,"A pot of gold glitter, lid off."],["📏","Ruler",88,34,"A ruler on the desk."]],
+ suspects:[["👩‍🏫","Miss Rosa","Gives out the real stars."],["👦","Theo","Uses a ruler for drawing."],["👧","Nora","Sits by the window."],["✂️","Mia","Loves glitter crafts. Scissors in her tray."]],
+ solve:"Mia made her own star to cheer up a friend who'd had a tough day — kind, and now official!"}
+];
+function starsFor(mistakes,hints){var s=3;if(mistakes>0)s--;if(mistakes>1||hints>1)s--;return Math.max(1,s);}
+function totalStars(save){return save.reduce(function(a,b){return a+(b||0);},0);}
+function unlocked(save,i){return i===0||(save[i-1]||0)>0;}
+if(typeof module!=="undefined")module.exports={CASES:CASES,starsFor:starsFor,totalStars:totalStars,unlocked:unlocked};
+
+if(typeof document!=="undefined"){
+var $=function(id){return document.getElementById(id);};
+var save=[];try{save=JSON.parse(localStorage.getItem("clueclub")||"[]");}catch(e){}
+var muted=localStorage.getItem("clueclub_mute")==="1",cur=0,found=0,mistakes=0,hints=0,gridState=[];
+function beep(f,d){if(muted)return;try{var C=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());var o=C.createOscillator(),g=C.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+(d||.15));o.connect(g);g.connect(C.destination);o.start();o.stop(C.currentTime+(d||.15));}catch(e){}}
+function show(id){["menu","intro","search","deduce","done"].forEach(function(x){$(x).classList.toggle("hidden",x!==id);});$("hud").classList.toggle("hidden",!(id==="search"||id==="deduce"));}
+function menu(){show("menu");$("totalStars").textContent="⭐ "+totalStars(save)+" / "+(CASES.length*3)+" stars";
+ var g=$("caseGrid");g.innerHTML="";CASES.forEach(function(c,i){var b=document.createElement("button");b.className="case"+(unlocked(save,i)?"":" lock");
+  b.innerHTML='<span class="em">'+(unlocked(save,i)?c.em:"🔒")+'</span>'+(i+1)+". "+c.title+"<small>"+"★".repeat(save[i]||0)+"☆".repeat(3-(save[i]||0))+"</small>";
+  b.onclick=function(){if(unlocked(save,i)){cur=i;intro();}else beep(160);};g.appendChild(b);});}
+function intro(){var c=CASES[cur];show("intro");$("introEm").textContent=c.em;$("introTitle").textContent="Case "+(cur+1)+": "+c.title;
+ $("introStory").textContent=c.story;$("introCount").textContent=c.ev.length;}
+function search(){var c=CASES[cur];found=0;mistakes=0;hints=0;show("search");
+ var s=$("scene");s.innerHTML="";s.style.background="linear-gradient(180deg,"+c.bg[0]+","+c.bg[1]+")";
+ c.decor.forEach(function(d,i){var el=document.createElement("div");el.className="decor";el.textContent=d;
+  el.style.left=(8+((i*37)%84))+"%";el.style.top=(16+((i*53)%62))+"%";s.appendChild(el);});
+ c.ev.forEach(function(ev){var b=document.createElement("button");b.className="ev";b.textContent=ev[0];
+  b.style.left=ev[2]+"%";b.style.top=ev[3]+"%";b.setAttribute("aria-label",ev[1]);
+  b.onclick=function(){if(b.classList.contains("found"))return;b.classList.add("found");found++;beep(660+found*80);
+   $("clueBar").innerHTML="<b>"+ev[1]+":</b> "+ev[4];hud();
+   if(found===c.ev.length)setTimeout(deduce,1100);};s.appendChild(b);});
+ $("clueBar").textContent="Look carefully… tap anything that looks like evidence! 🕵️";hud();}
+function hud(){var c=CASES[cur];$("hudCase").textContent="Case "+(cur+1);$("hudEv").textContent="🔎 "+found+"/"+c.ev.length;}
+function deduce(){var c=CASES[cur];show("deduce");hud();$("deduceMsg").textContent="Use the clues — who fits them all?";
+ $("clueList").innerHTML=c.ev.map(function(ev){return "<li>"+ev[0]+" <b>"+ev[1]+":</b> "+ev[4]+"</li>";}).join("");
+ gridState=c.suspects.map(function(){return ["?","?","?"];});
+ var t=$("grid");t.innerHTML="<tr><th>Suspect</th><th>Evidence fits?</th><th>Was there?</th><th>Ruled out?</th></tr>";
+ c.suspects.forEach(function(su,i){var tr=document.createElement("tr");tr.innerHTML="<td>"+su[0]+" "+su[1]+"</td>";
+  for(var j=0;j<3;j++){(function(j){var td=document.createElement("td");td.className="cell";td.textContent="?";
+   td.onclick=function(){var order=["?","✓","✕"];var n=order[(order.indexOf(gridState[i][j])+1)%3];gridState[i][j]=n;td.textContent=n;beep(520,.07);};
+   tr.appendChild(td);})(j);}t.appendChild(tr);});
+ var box=$("suspects");box.innerHTML="";c.suspects.forEach(function(su,i){var b=document.createElement("button");b.className="sus";
+  b.innerHTML='<span class="em">'+su[0]+"</span><b>"+su[1]+"</b><br>"+su[2];
+  b.onclick=function(){if(i===c.culprit){beep(880,.25);setTimeout(function(){beep(1174,.3);},140);win();}
+   else{mistakes++;b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");beep(180,.2);
+    $("deduceMsg").textContent="Not "+su[1]+" — check the clues again! 🔎";}};box.appendChild(b);});}
+function win(){var c=CASES[cur],s=starsFor(mistakes,hints);save[cur]=Math.max(save[cur]||0,s);
+ try{localStorage.setItem("clueclub",JSON.stringify(save));}catch(e){}
+ show("done");$("doneTitle").textContent="Case solved! 🎉";$("doneStars").textContent="★".repeat(s)+"☆".repeat(3-s);
+ $("doneText").textContent=c.solve;$("btnNext").style.display=cur<CASES.length-1?"":"none";}
+$("btnSearch").onclick=search;$("btnIntroBack").onclick=menu;$("btnDoneMenu").onclick=menu;$("btnMenu").onclick=menu;
+$("btnNext").onclick=function(){cur++;intro();};
+$("btnHint").onclick=function(){var c=CASES[cur];hints++;
+ var left=c.ev.filter(function(ev,i){return !document.querySelectorAll(".ev")[i].classList.contains("found");});
+ if(left.length&&!$("search").classList.contains("hidden")){$("clueBar").innerHTML="💡 Hint: look for <b>"+left[0][1]+"</b> "+left[0][0];beep(740);}
+ else $("deduceMsg").textContent="💡 Hint: "+c.ev[0][4];};
+$("btnMute").textContent=muted?"🔇":"🔊";
+$("btnMute").onclick=function(){muted=!muted;localStorage.setItem("clueclub_mute",muted?"1":"0");$("btnMute").textContent=muted?"🔇":"🔊";};
+menu();
+}
+</script></body></html>
